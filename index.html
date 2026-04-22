@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1280" />
+<title>Контроль оплат — мокап обработки 1С УТ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --line: #e4e7eb;
+    --line-strong: #cdd3da;
+    --text: #1f2430;
+    --text-dim: #5a6473;
+    --text-mute: #8a95a5;
+    --accent: #ffd23f;          /* жёлтый 1С */
+    --accent-dark: #f0b400;
+    --red: #e11d48;
+    --red-bg: #fff1f3;
+    --red-strip: #e11d48;
+    --amber: #d97706;
+    --amber-bg: #fff8ed;
+    --amber-strip: #f59e0b;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+    --green-strip: #22c55e;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, select { font-family: inherit; font-size: 13px; }
+
+  /* ========= Заголовок окна 1С ========= */
+  .window-bar {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+  .window-bar .nav-btns { display: flex; gap: 4px; color: var(--text-mute); }
+  .window-bar .nav-btns span { padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; cursor: default; }
+  .window-bar .title { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .window-bar .title .star { color: var(--text-mute); }
+  .window-bar .spacer { flex: 1; }
+  .window-bar .icons { color: var(--text-mute); display: flex; gap: 10px; }
+
+  /* ========= KPI ========= */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding: 14px;
+    background: var(--bg);
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: box-shadow .15s, transform .15s, border-color .15s;
+    position: relative;
+  }
+  .kpi:hover { box-shadow: var(--shadow); border-color: var(--line-strong); }
+  .kpi.active { border-color: var(--accent-dark); box-shadow: 0 0 0 2px rgba(240,180,0,.15); }
+  .kpi .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+  .kpi .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+  .kpi.red    .value { color: var(--red); }
+  .kpi.amber  .value { color: var(--amber); }
+  .kpi.green  .value { color: var(--green); }
+  .kpi.blue   .value { color: var(--blue); }
+  .kpi .strip {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .kpi.red    .strip { background: var(--red-strip); }
+  .kpi.amber  .strip { background: var(--amber-strip); }
+  .kpi.green  .strip { background: var(--green-strip); }
+  .kpi.blue   .strip { background: var(--blue); }
+
+  /* ========= Панель фильтров ========= */
+  .filters {
+    background: var(--panel);
+    margin: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-row + .filter-row { margin-top: 8px; }
+  .filter-group {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .filter-group label { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+  .input {
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 4px 8px;
+    background: #fff;
+    min-width: 140px;
+  }
+  .input.sm { min-width: 90px; }
+  .btn-fill {
+    background: var(--accent);
+    border: 1px solid var(--accent-dark);
+    color: #1f2430;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 4px;
+  }
+  .btn-fill:hover { background: var(--accent-dark); }
+  .btn-ghost {
+    background: #fff; border: 1px solid var(--line-strong); color: var(--text);
+    padding: 5px 10px; border-radius: 4px; font-weight: 500;
+  }
+  .btn-ghost:hover { background: #f7f8fa; }
+  .btn-link { background: none; border: none; color: var(--blue); padding: 4px 6px; }
+  .btn-link:hover { text-decoration: underline; }
+
+  /* Сегментированный фильтр статусов с счётчиками */
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .seg {
+    padding: 6px 12px;
+    border: none;
+    background: #fff;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    border-right: 1px solid var(--line);
+  }
+  .seg:last-child { border-right: none; }
+  .seg .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .seg .count {
+    background: #eef0f3;
+    color: var(--text-dim);
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .seg.active { background: #f7f8fa; color: var(--text); box-shadow: inset 0 -2px 0 var(--accent-dark); }
+  .seg.red .dot    { background: var(--red-strip); }
+  .seg.amber .dot  { background: var(--amber-strip); }
+  .seg.green .dot  { background: var(--green-strip); }
+  .seg.gray .dot   { background: #9aa3af; }
+
+  /* ========= Сетка двух панелей ========= */
+  .main {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 12px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fafbfc;
+  }
+  .panel-header .title { font-weight: 600; font-size: 13px; }
+  .panel-header .meta { color: var(--text-mute); font-size: 12px; }
+
+  /* ========= Левая панель: клиенты ========= */
+  .search-bar {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .search-bar input {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 6px 10px 6px 28px;
+    background: #fff;
+  }
+  .search-bar::before {
+    content: "⌕";
+    position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+    color: var(--text-mute); font-size: 14px;
+  }
+  .clients-list { max-height: 620px; overflow-y: auto; }
+  .client-card {
+    padding: 10px 12px 10px 14px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    position: relative;
+    transition: background .1s;
+  }
+  .client-card:hover { background: #fafbfc; }
+  .client-card.selected { background: #fff8e0; }
+  .client-card.selected::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--accent-dark);
+  }
+  .client-card .row1 {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .client-card .name {
+    font-weight: 600; font-size: 13px; color: var(--text);
+    line-height: 1.3;
+  }
+  .client-card .tag {
+    display: inline-block;
+    font-size: 10px; font-weight: 500;
+    padding: 1px 6px; border-radius: 10px;
+    background: #eef0f3; color: var(--text-dim);
+    margin-top: 3px;
+  }
+  .client-card .warn {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600;
+    padding: 2px 7px; border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .warn.red   { background: var(--red-bg); color: var(--red); }
+  .warn.amber { background: var(--amber-bg); color: var(--amber); }
+  .warn.green { background: var(--green-bg); color: var(--green); }
+
+  .client-card .amount {
+    margin-top: 6px;
+    font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .client-card .amount .cur { font-size: 11px; color: var(--text-mute); font-weight: 500; margin-left: 2px; }
+  .client-card .amount .multi { color: var(--text-dim); font-weight: 500; font-size: 12px; margin-left: 6px; }
+  .client-card .sub {
+    margin-top: 2px;
+    font-size: 11px; color: var(--text-mute);
+  }
+  .client-card .sub .overdue { color: var(--red); font-weight: 600; }
+
+  .progress {
+    margin-top: 6px;
+    height: 4px;
+    background: #eef0f3;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress .fill { height: 100%; background: var(--red-strip); }
+
+  .list-total {
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    background: #fafbfc;
+    font-size: 12px;
+    display: flex; justify-content: space-between;
+    font-weight: 600;
+  }
+  .list-total .val { color: var(--text); }
+
+  /* ========= Правая панель ========= */
+  .right-stack { display: flex; flex-direction: column; gap: 12px; }
+  .toolbar {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    background: #fafbfc;
+  }
+  .toolbar .client-badge {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-weight: 600;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .toolbar .client-badge .small { font-weight: 500; color: var(--text-dim); font-size: 11px; }
+  .toolbar .spacer { flex: 1; }
+
+  .btn-action {
+    background: #fff;
+    border: 1px solid var(--line-strong);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text);
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn-action:hover { background: #f7f8fa; }
+  .btn-action.primary { background: var(--accent); border-color: var(--accent-dark); font-weight: 600; }
+  .btn-action.primary:hover { background: var(--accent-dark); }
+
+  /* ========= Таблица реализаций ========= */
+  .table-wrap { overflow-x: auto; }
+  table.deals {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.deals thead th {
+    background: #fafbfc;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    position: sticky; top: 0;
+  }
+  table.deals tbody tr.deal {
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background .1s;
+  }
+  table.deals tbody tr.deal:hover { background: #fafbfc; }
+  table.deals tbody tr.deal.open { background: #fffbe8; }
+  table.deals td { padding: 9px 10px; vertical-align: middle; }
+
+  /* Вертикальная цветовая полоска статуса */
+  td.strip-cell {
+    width: 4px; padding: 0 !important;
+  }
+  tr.deal td.strip-cell { background-clip: padding-box; }
+  tr.red    td.strip-cell { background: var(--red-strip); }
+  tr.amber  td.strip-cell { background: var(--amber-strip); }
+  tr.green  td.strip-cell { background: var(--green-strip); }
+
+  .deal-id { font-weight: 600; color: var(--text); }
+  .deal-spec { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+
+  .date-cell { white-space: nowrap; color: var(--text); }
+  .amount-cell { font-weight: 600; white-space: nowrap; }
+  .amount-cell .cur { color: var(--text-mute); font-size: 11px; font-weight: 500; margin-left: 3px; }
+
+  .date-input {
+    border: 1px dashed var(--line-strong);
+    background: #fff;
+    border-radius: 4px;
+    padding: 4px 8px;
+    width: 110px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .date-input.filled { border-style: solid; background: #eff6ff; color: var(--blue); font-weight: 500; }
+  .date-input:hover { border-color: var(--blue); }
+
+  /* Бейдж просрочки */
+  .overdue-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .overdue-badge.red   { background: var(--red-bg); color: var(--red); }
+  .overdue-badge.amber { background: var(--amber-bg); color: var(--amber); }
+  .overdue-badge.green { background: var(--green-bg); color: var(--green); }
+
+  /* Чипы статусов */
+  .chips { display: inline-flex; gap: 4px; }
+  .chip {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #eef0f3;
+    color: var(--text-mute);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    transition: all .1s;
+  }
+  .chip.active {
+    background: var(--blue-bg); color: var(--blue);
+  }
+  .chip.active.attach { background: #ecfdf5; color: #059669; }
+  .chip.active.mail   { background: #fef3c7; color: #b45309; }
+
+  .expand-btn {
+    background: none; border: none; color: var(--text-mute);
+    font-size: 16px; padding: 4px 6px; border-radius: 4px;
+  }
+  .expand-btn:hover { background: #eef0f3; color: var(--text); }
+  tr.deal.open .expand-btn { transform: rotate(180deg); color: var(--text); }
+
+  /* ========= Аккордеон (детали) ========= */
+  tr.details { display: none; }
+  tr.details.open { display: table-row; }
+  tr.details td {
+    padding: 0;
+    background: #fcfcfd;
+    border-bottom: 1px solid var(--line);
+  }
+  .details-inner {
+    padding: 16px 20px 18px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .details-col h4 {
+    margin: 0 0 10px 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  /* Таймлайн переносов */
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before {
+    content: "";
+    position: absolute; left: 6px; top: 4px; bottom: 4px;
+    width: 2px; background: var(--line-strong);
+  }
+  .timeline-item {
+    position: relative;
+    padding: 6px 0;
+    font-size: 12px;
+  }
+  .timeline-item::before {
+    content: "";
+    position: absolute; left: -17px; top: 11px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--line-strong);
+  }
+  .timeline-item.current::before { border-color: var(--blue); background: var(--blue); }
+  .timeline-item.future::before { border-color: var(--amber); background: #fff; }
+  .tl-date { font-weight: 600; color: var(--text); }
+  .tl-arrow { color: var(--text-mute); margin: 0 4px; }
+  .tl-shift { font-size: 11px; color: var(--text-mute); }
+  .tl-comment { color: var(--text-dim); margin-top: 2px; }
+  .tl-author { font-size: 11px; color: var(--text-mute); }
+
+  /* Форма ввода новой даты */
+  .form-field { margin-bottom: 10px; }
+  .form-field label {
+    display: block; font-size: 11px; color: var(--text-dim);
+    margin-bottom: 4px; font-weight: 500;
+  }
+  .form-field input[type=text],
+  .form-field input[type=date],
+  .form-field textarea {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 6px 10px;
+    background: #fff;
+    font-size: 13px;
+  }
+  .form-field textarea { resize: vertical; min-height: 54px; font-family: inherit; }
+  .toggle-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .toggle-row input { margin: 0; }
+  .toggle-row .attach { margin-left: auto; color: var(--blue); font-size: 12px; }
+
+  .details-actions {
+    grid-column: 1 / 3;
+    display: flex;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    justify-content: flex-end;
+  }
+
+  /* ========= Итоговая строка ========= */
+  tr.totals td {
+    background: #fafbfc;
+    font-weight: 700;
+    border-top: 2px solid var(--line-strong);
+    padding: 10px;
+  }
+  tr.totals .lbl { color: var(--text-dim); font-weight: 600; }
+
+  /* ========= Контакты для уведомлений ========= */
+  .contacts-panel .panel-header { background: #fafbfc; }
+  table.contacts {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table.contacts th, table.contacts td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.contacts th {
+    font-size: 11px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: .03em;
+    font-weight: 600;
+    background: #fafbfc;
+  }
+  table.contacts tbody tr:last-child td { border-bottom: none; }
+  table.contacts td.chk { width: 30px; }
+
+  /* Scrollbar */
+  .clients-list::-webkit-scrollbar { width: 8px; }
+  .clients-list::-webkit-scrollbar-thumb { background: #cdd3da; border-radius: 4px; }
+
+  /* ========= Пояснения ========= */
+  .note-bar {
+    margin: 14px;
+    padding: 10px 14px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    color: #1e40af;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .note-bar b { color: #1e3a8a; }
+
+  @media (max-width: 1200px) {
+    .main { grid-template-columns: 300px 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Шапка окна 1С ===== -->
+<div class="window-bar">
+  <div class="nav-btns">
+    <span>←</span><span>→</span>
+  </div>
+  <div class="title"><span class="star">☆</span> Контроль поступления оплат</div>
+  <div class="spacer"></div>
+  <div class="icons">⎘  ⋮  ✕</div>
+</div>
+
+<!-- ===== Пояснительная плашка ===== -->
+<div class="note-bar">
+  <b>Это мокап.</b> Кликайте KPI-плитки, фильтры статусов, клиентов в левом списке и стрелки <b>▾</b> в строках реализаций — раскроется форма ввода новой даты оплаты прямо из обработки, без перехода в документ.
+</div>
+
+<!-- ===== KPI-плитки ===== -->
+<div class="kpi-row">
+  <div class="kpi blue" data-filter="all">
+    <div class="strip"></div>
+    <div class="label">Открытый долг</div>
+    <div class="value">162 980 648 <span style="font-size:13px;color:var(--text-mute);font-weight:500">₽ экв.</span></div>
+    <div class="sub">63 неоплаченных реализации · 28 клиентов</div>
+  </div>
+  <div class="kpi red active" data-filter="red">
+    <div class="strip"></div>
+    <div class="label">Просрочено</div>
+    <div class="value">4 128 920</div>
+    <div class="sub">13 реализаций · 7 клиентов</div>
+  </div>
+  <div class="kpi amber" data-filter="amber">
+    <div class="strip"></div>
+    <div class="label">Почти просрочено &lt; 7 дн</div>
+    <div class="value">1 845 200</div>
+    <div class="sub">8 реализаций · 5 клиентов</div>
+  </div>
+  <div class="kpi green" data-filter="green">
+    <div class="strip"></div>
+    <div class="label">В графике</div>
+    <div class="value">157 006 528</div>
+    <div class="sub">42 реализации · 24 клиента</div>
+  </div>
+</div>
+
+<!-- ===== Панель фильтров ===== -->
+<div class="filters">
+  <div class="filter-row">
+    <button class="btn-fill">⚡ Заполнить</button>
+    <div class="filter-group">
+      <label>Период:</label>
+      <input class="input sm" type="text" value="22.04.2026" />
+    </div>
+    <div class="filter-group">
+      <label>Направление:</label>
+      <input class="input" type="text" value="Упаковка" />
+    </div>
+    <div class="filter-group">
+      <label>Подразделение:</label>
+      <input class="input" type="text" placeholder="Все" />
+    </div>
+    <div class="filter-group">
+      <label>Организация:</label>
+      <input class="input" type="text" placeholder="Все" />
+    </div>
+  </div>
+  <div class="filter-row">
+    <div class="filter-group">
+      <label>Менеджер:</label>
+      <input class="input" type="text" placeholder="Все менеджеры" />
+      <button class="btn-ghost">👤 Мои клиенты</button>
+    </div>
+    <div class="filter-group">
+      <label>Руководитель:</label>
+      <input class="input" type="text" placeholder="Все" />
+    </div>
+    <div class="filter-group">
+      <label>Сегмент:</label>
+      <input class="input sm" type="text" placeholder="Все" />
+    </div>
+  </div>
+  <div class="filter-row">
+    <div class="segmented" id="statusSeg">
+      <button class="seg red active" data-status="red">
+        <span class="dot"></span> Просрочено <span class="count">13</span>
+      </button>
+      <button class="seg amber active" data-status="amber">
+        <span class="dot"></span> &lt; 7 дн <span class="count">8</span>
+      </button>
+      <button class="seg green" data-status="green">
+        <span class="dot"></span> В графике <span class="count">42</span>
+      </button>
+      <button class="seg gray" data-status="gray">
+        <span class="dot"></span> Закрытые (за период) <span class="count">17</span>
+      </button>
+    </div>
+    <div style="flex:1"></div>
+    <button class="btn-ghost">💾 Сохранить вид</button>
+    <button class="btn-ghost">⚙ Настроить колонки</button>
+  </div>
+</div>
+
+<!-- ===== Главная сетка ===== -->
+<div class="main">
+
+  <!-- ============ ЛЕВАЯ ПАНЕЛЬ ============ -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="title">Клиенты</div>
+      <div class="meta">28 · долг 162.9 млн ₽</div>
+    </div>
+    <div class="search-bar">
+      <input type="text" placeholder="Поиск клиента (Ctrl+F)" />
+    </div>
+    <div class="clients-list" id="clientsList">
+
+      <!-- Карточка клиента: выбрана -->
+      <div class="client-card selected" data-client="aravia">
+        <div class="row1">
+          <div>
+            <div class="name">АРАВИЯ БЬЮТИ ПРОФ ООО</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn red">⚠ 2</span>
+        </div>
+        <div class="amount">554 343,20<span class="cur"> CNY</span></div>
+        <div class="sub">из них <span class="overdue">просрочено 218 846</span></div>
+        <div class="progress"><div class="fill" style="width: 39%"></div></div>
+      </div>
+
+      <div class="client-card" data-client="arnest">
+        <div class="row1">
+          <div>
+            <div class="name">АРНЕСТ КОСМЕТИКС ООО</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn amber">⏱ 1</span>
+        </div>
+        <div class="amount">31 811 823,10<span class="cur"> ₽</span></div>
+        <div class="sub">1 реализация почти просрочена</div>
+      </div>
+
+      <div class="client-card" data-client="arnest-un">
+        <div class="row1">
+          <div>
+            <div class="name">АРНЕСТ ЮНИРУСЬ ООО (Юнирусь)</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn green">✓ 3</span>
+        </div>
+        <div class="amount">76 054 975,64<span class="cur"> ₽</span></div>
+        <div class="sub">все реализации в графике</div>
+      </div>
+
+      <div class="client-card" data-client="aerozol">
+        <div class="row1">
+          <div>
+            <div class="name">АЭРОЗОЛЬ НОВОМОСКОВСК</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn red">⚠ 1</span>
+        </div>
+        <div class="amount">796 417,45<span class="cur"> CNY</span></div>
+        <div class="sub"><span class="overdue">просрочено 12 дн</span></div>
+        <div class="progress"><div class="fill" style="width: 62%"></div></div>
+      </div>
+
+      <div class="client-card" data-client="biofarm">
+        <div class="row1">
+          <div>
+            <div class="name">БИОФАРМРУС ООО (ЭДО)</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn green">✓ 2</span>
+        </div>
+        <div class="amount">510 300,00<span class="cur"> ₽</span></div>
+        <div class="sub">все в графике</div>
+      </div>
+
+      <div class="client-card" data-client="bogatyr">
+        <div class="row1">
+          <div>
+            <div class="name">БОГАТЫРЬ ООО (ЭДО)</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn amber">⏱ 1</span>
+        </div>
+        <div class="amount">4 221,00<span class="cur"> ₽</span></div>
+        <div class="sub">до план. даты 5 дн</div>
+      </div>
+
+      <div class="client-card" data-client="verteks">
+        <div class="row1">
+          <div>
+            <div class="name">ВЕРТЕКС АО</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn green">✓ 1</span>
+        </div>
+        <div class="amount">25 959,00<span class="cur"> CNY</span><span class="multi">+142 185 ₽</span></div>
+        <div class="sub">мультивалютный долг</div>
+      </div>
+
+      <div class="client-card" data-client="gridem">
+        <div class="row1">
+          <div>
+            <div class="name">ГРИДЕМ ООО (ЭДО)</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn green">✓ 2</span>
+        </div>
+        <div class="amount">290 300,00<span class="cur"> ₽</span></div>
+        <div class="sub">все в графике</div>
+      </div>
+
+      <div class="client-card" data-client="jies">
+        <div class="row1">
+          <div>
+            <div class="name">ДЖИЭСЭС КОСМЕТИКС ООО</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn red">⚠ 3</span>
+        </div>
+        <div class="amount">4 135 135,41<span class="cur"> ₽</span><span class="multi">+78 604 CNY</span></div>
+        <div class="sub"><span class="overdue">просрочено 3 реализации</span></div>
+        <div class="progress"><div class="fill" style="width: 84%"></div></div>
+      </div>
+
+      <div class="client-card" data-client="dina">
+        <div class="row1">
+          <div>
+            <div class="name">ДИНА+ ООО (ЭДО)</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn green">✓ 1</span>
+        </div>
+        <div class="amount">1 390,00<span class="cur"> CNY</span></div>
+        <div class="sub">в графике</div>
+      </div>
+
+      <div class="client-card" data-client="kapella">
+        <div class="row1">
+          <div>
+            <div class="name">КАПЕЛЛА ООО (ЭДО+скан)</div>
+            <span class="tag">Упаковка</span>
+          </div>
+          <span class="warn green">✓ 1</span>
+        </div>
+        <div class="amount">142 185,02<span class="cur"> USD</span></div>
+        <div class="sub">до план. даты 22 дн</div>
+      </div>
+
+    </div>
+    <div class="list-total">
+      <span>Итого долг (₽ экв.)</span>
+      <span class="val">162 980 648,40</span>
+    </div>
+  </div>
+
+  <!-- ============ ПРАВАЯ ПАНЕЛЬ ============ -->
+  <div class="right-stack">
+
+    <!-- Реализации клиента -->
+    <div class="panel">
+      <div class="toolbar">
+        <div class="client-badge">
+          АРАВИЯ БЬЮТИ ПРОФ ООО
+          <span class="small">· 5 открытых реализаций · долг 554 343,20 CNY</span>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn-action">✓ Подтвердить намерение</button>
+        <button class="btn-action">📎 Прикрепить гарант. письмо</button>
+        <button class="btn-action primary">✉ Отправить уведомление</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="deals">
+          <thead>
+            <tr>
+              <th style="width:4px;padding:0"></th>
+              <th>Реализация</th>
+              <th>План. дата</th>
+              <th>Долг</th>
+              <th>Новая дата оплаты</th>
+              <th>Просрочка</th>
+              <th>Статус</th>
+              <th style="width:32px"></th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!-- ====== Строка 1 — открытая по умолчанию ====== -->
+            <tr class="deal red open" data-id="arv-116">
+              <td class="strip-cell"></td>
+              <td>
+                <div class="deal-id">Реализация товаров…</div>
+                <div class="deal-spec">ARV-116</div>
+              </td>
+              <td class="date-cell">24.04.2026</td>
+              <td class="amount-cell">126 400,00<span class="cur"> CNY</span></td>
+              <td><input class="date-input filled" type="text" value="05.05.2026" /></td>
+              <td><span class="overdue-badge red">▲ +2 дн</span></td>
+              <td>
+                <div class="chips">
+                  <span class="chip active" title="Подтверждено намерение оплаты">✓</span>
+                  <span class="chip" title="Гарантийное письмо не прикреплено">📎</span>
+                  <span class="chip" title="Уведомление не отправлено">✉</span>
+                </div>
+              </td>
+              <td><button class="expand-btn">▾</button></td>
+            </tr>
+            <tr class="details open">
+              <td colspan="8">
+                <div class="details-inner">
+                  <!-- Левая колонка: история переносов -->
+                  <div class="details-col">
+                    <h4>История переносов плановой даты</h4>
+                    <div class="timeline">
+                      <div class="timeline-item">
+                        <div><span class="tl-date">25.03.2026</span> <span class="tl-arrow">→</span> <span class="tl-date">10.04.2026</span> <span class="tl-shift">(перенос на 16 дн)</span></div>
+                        <div class="tl-comment">Согласовали отсрочку на период подготовки к выставке</div>
+                        <div class="tl-author">Петрова А. · 22.03.2026 14:02</div>
+                      </div>
+                      <div class="timeline-item current">
+                        <div><span class="tl-date">10.04.2026</span> <span class="tl-arrow">→</span> <span class="tl-date">24.04.2026</span> <span class="tl-shift">(перенос на 14 дн)</span></div>
+                        <div class="tl-comment">Ждут поставку от китайского производителя</div>
+                        <div class="tl-author">Иванов С. · 08.04.2026 11:47</div>
+                      </div>
+                      <div class="timeline-item future">
+                        <div><span class="tl-date">24.04.2026</span> <span class="tl-arrow">→</span> <span class="tl-date" style="color:var(--blue)">05.05.2026</span> <span class="tl-shift">(перенос на 11 дн · черновик)</span></div>
+                        <div class="tl-comment" style="color:var(--text-mute);font-style:italic">будет сохранено при нажатии «Сохранить»</div>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Правая колонка: форма -->
+                  <div class="details-col">
+                    <h4>Внести изменения</h4>
+                    <div class="form-field">
+                      <label>Новая дата оплаты</label>
+                      <input type="text" value="05.05.2026" />
+                    </div>
+                    <div class="form-field">
+                      <label>Комментарий к переносу</label>
+                      <textarea placeholder="Например: клиент подтвердил оплату платёжкой от 03.05">Финдиректор подтвердил оплату 5 мая после получения партии</textarea>
+                    </div>
+                    <div class="toggle-row">
+                      <input type="checkbox" id="c1" checked>
+                      <label for="c1">Подтвердили намерение оплаты</label>
+                    </div>
+                    <div class="toggle-row">
+                      <input type="checkbox" id="c2">
+                      <label for="c2">Предоставили гарантийное письмо</label>
+                      <a href="#" class="attach">📎 прикрепить PDF</a>
+                    </div>
+                  </div>
+                  <div class="details-actions">
+                    <button class="btn-action">Отмена</button>
+                    <button class="btn-action">📨 Уведомить клиента</button>
+                    <button class="btn-action primary">💾 Сохранить в реализацию</button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <!-- ====== Строка 2 ====== -->
+            <tr class="deal red" data-id="arv-123">
+              <td class="strip-cell"></td>
+              <td>
+                <div class="deal-id">Реализация товаров…</div>
+                <div class="deal-spec">ARV-123</div>
+              </td>
+              <td class="date-cell">24.04.2026</td>
+              <td class="amount-cell">92 446,20<span class="cur"> CNY</span></td>
+              <td><input class="date-input" type="text" placeholder="—" /></td>
+              <td><span class="overdue-badge red">▲ +2 дн</span></td>
+              <td>
+                <div class="chips">
+                  <span class="chip" title="Намерение не подтверждено">✓</span>
+                  <span class="chip" title="Нет гарант. письма">📎</span>
+                  <span class="chip" title="Уведомление не отправлено">✉</span>
+                </div>
+              </td>
+              <td><button class="expand-btn">▾</button></td>
+            </tr>
+            <tr class="details"><td colspan="8"></td></tr>
+
+            <!-- ====== Строка 3 ====== -->
+            <tr class="deal amber" data-id="arv-107">
+              <td class="strip-cell"></td>
+              <td>
+                <div class="deal-id">Реализация товаров…</div>
+                <div class="deal-spec">ARV-107</div>
+              </td>
+              <td class="date-cell">28.04.2026</td>
+              <td class="amount-cell">53 177,00<span class="cur"> CNY</span></td>
+              <td><input class="date-input" type="text" placeholder="—" /></td>
+              <td><span class="overdue-badge amber">⏱ −6 дн</span></td>
+              <td>
+                <div class="chips">
+                  <span class="chip active" title="Намерение подтверждено">✓</span>
+                  <span class="chip active attach" title="Гарант. письмо прикреплено">📎</span>
+                  <span class="chip active mail" title="Уведомление отправлено 20.04">✉</span>
+                </div>
+              </td>
+              <td><button class="expand-btn">▾</button></td>
+            </tr>
+            <tr class="details"><td colspan="8"></td></tr>
+
+            <!-- ====== Строка 4 ====== -->
+            <tr class="deal green" data-id="arv-119">
+              <td class="strip-cell"></td>
+              <td>
+                <div class="deal-id">Реализация товаров…</div>
+                <div class="deal-spec">ARV-119</div>
+              </td>
+              <td class="date-cell">10.05.2026</td>
+              <td class="amount-cell">92 720,00<span class="cur"> CNY</span></td>
+              <td><input class="date-input" type="text" placeholder="—" /></td>
+              <td><span class="overdue-badge green">✓ −18 дн</span></td>
+              <td>
+                <div class="chips">
+                  <span class="chip" title="Не требуется">✓</span>
+                  <span class="chip" title="Не требуется">📎</span>
+                  <span class="chip" title="Не требуется">✉</span>
+                </div>
+              </td>
+              <td><button class="expand-btn">▾</button></td>
+            </tr>
+            <tr class="details"><td colspan="8"></td></tr>
+
+            <!-- ====== Строка 5 ====== -->
+            <tr class="deal green" data-id="arv-116b">
+              <td class="strip-cell"></td>
+              <td>
+                <div class="deal-id">Реализация товаров…</div>
+                <div class="deal-spec">ARV-116 (транш 2)</div>
+              </td>
+              <td class="date-cell">10.05.2026</td>
+              <td class="amount-cell">189 600,00<span class="cur"> CNY</span></td>
+              <td><input class="date-input" type="text" placeholder="—" /></td>
+              <td><span class="overdue-badge green">✓ −18 дн</span></td>
+              <td>
+                <div class="chips">
+                  <span class="chip" title="Не требуется">✓</span>
+                  <span class="chip" title="Не требуется">📎</span>
+                  <span class="chip" title="Не требуется">✉</span>
+                </div>
+              </td>
+              <td><button class="expand-btn">▾</button></td>
+            </tr>
+            <tr class="details"><td colspan="8"></td></tr>
+
+            <!-- ====== Итоги ====== -->
+            <tr class="totals">
+              <td></td>
+              <td class="lbl">Итого по клиенту</td>
+              <td></td>
+              <td class="amount-cell">554 343,20<span class="cur"> CNY</span></td>
+              <td class="lbl" style="color:var(--red)">Просрочено: 218 846,20</td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ Контакты для уведомлений ============ -->
+    <div class="panel contacts-panel">
+      <div class="panel-header">
+        <div class="title">Контакты для уведомления</div>
+        <div class="meta">АРАВИЯ БЬЮТИ ПРОФ ООО · 5 адресов</div>
+      </div>
+      <table class="contacts">
+        <thead>
+          <tr>
+            <th class="chk">Отправлять</th>
+            <th>Клиент</th>
+            <th>Контакт</th>
+            <th>Адрес ЭП</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="chk"><input type="checkbox" checked></td>
+            <td>АРАВИЯ БЬЮТИ ПРОФ ООО (ЭДО)</td>
+            <td>—</td>
+            <td>olga.f@aravia-prof.ru</td>
+          </tr>
+          <tr>
+            <td class="chk"><input type="checkbox" checked></td>
+            <td>АРАВИЯ БЬЮТИ ПРОФ ООО (ЭДО)</td>
+            <td>—</td>
+            <td>vtorova.t@aravia-prof.ru</td>
+          </tr>
+          <tr>
+            <td class="chk"><input type="checkbox" checked></td>
+            <td>АРАВИЯ БЬЮТИ ПРОФ ООО (ЭДО)</td>
+            <td>Мария</td>
+            <td>mariya.s@aravia-prof.ru</td>
+          </tr>
+          <tr>
+            <td class="chk"><input type="checkbox" checked></td>
+            <td>АРАВИЯ БЬЮТИ ПРОФ ООО (ЭДО)</td>
+            <td>Муратовна Альмира</td>
+            <td>almira.s@aravia-prof.ru</td>
+          </tr>
+          <tr>
+            <td class="chk"><input type="checkbox" checked></td>
+            <td>АРАВИЯ БЬЮТИ ПРОФ ООО (ЭДО)</td>
+            <td>Наталья Карцева</td>
+            <td>kartseva.n@aravia-prof.ru</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Раскрытие/сворачивание строк реализаций
+  document.querySelectorAll('tr.deal').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.matches('input, .date-input')) return;
+      const details = row.nextElementSibling;
+      if (!details || !details.classList.contains('details')) return;
+      row.classList.toggle('open');
+      details.classList.toggle('open');
+    });
+  });
+
+  // Выбор клиента
+  document.querySelectorAll('.client-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.client-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+    });
+  });
+
+  // KPI активный
+  document.querySelectorAll('.kpi').forEach(k => {
+    k.addEventListener('click', () => {
+      document.querySelectorAll('.kpi').forEach(x => x.classList.remove('active'));
+      k.classList.add('active');
+    });
+  });
+
+  // Сегменты статусов
+  document.querySelectorAll('#statusSeg .seg').forEach(s => {
+    s.addEventListener('click', () => s.classList.toggle('active'));
+  });
+
+  // Переключение чипов
+  document.querySelectorAll('.chip').forEach(ch => {
+    ch.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (ch.textContent.trim() === '📎') ch.classList.toggle('attach');
+      if (ch.textContent.trim() === '✉') ch.classList.toggle('mail');
+      ch.classList.toggle('active');
+    });
+  });
+</script>
+</body>
+</html>
